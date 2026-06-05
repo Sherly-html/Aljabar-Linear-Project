@@ -47,7 +47,7 @@ FONT_MONO_XS = (FONT_MONO,   9)
 
 # --- Ukuran komponen (diperbesar) ---
 SIDEBAR_WIDTH    = 260
-RIGHTPANEL_WIDTH = 320
+RIGHTPANEL_WIDTH = 440
 BTN_HEIGHT       = 36
 BTN_RADIUS       = 8
 PADDING          = 14
