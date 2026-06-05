@@ -18,10 +18,8 @@ class PanelInfo(tk.Frame):
         tk.Frame(self, bg=th.BORDER, height=1).pack(fill='x')
         self._build_tabel()
 
-    # ----------------------------------------------------------
-    #  MATRIKS
-    # ----------------------------------------------------------
 
+    #  MATRIKS
     def _build_matriks(self):
         tk.Label(
             self, text='MATRIKS TRANSFORMASI',
@@ -65,10 +63,7 @@ class PanelInfo(tk.Frame):
         for attr in ['_lbl_t1', '_lbl_t2', '_lbl_t3', '_lbl_m']:
             getattr(self, attr).config(text='[ \u2014 ]', fg=th.TEXT_DIM)
 
-    # ----------------------------------------------------------
     #  TABEL — expand mengisi sisa ruang panel
-    # ----------------------------------------------------------
-
     def _build_tabel(self):
         tk.Label(
             self, text='TABEL KOORDINAT',
@@ -134,10 +129,8 @@ class PanelInfo(tk.Frame):
         self._tabel.tag_configure('hasil', foreground=th.COLOR_DILATASI)
         self._isi_tabel_awal()
 
-    # ----------------------------------------------------------
-    #  DATA
-    # ----------------------------------------------------------
 
+    #  DATA
     def _isi_tabel_awal(self):
         self._tabel.delete(*self._tabel.get_children())
         for label, pt in zip(get_labels(), self._points_awal):
@@ -159,10 +152,8 @@ class PanelInfo(tk.Frame):
                 tags=('hasil',)
             )
 
-    # ----------------------------------------------------------
-    #  API PUBLIK — dipanggil main_window, tidak berubah
-    # ----------------------------------------------------------
 
+    #  API PUBLIK — dipanggil main_window, tidak berubah
     def update_transformasi(self, nama, T1=None, T2=None, T3=None, M=None, points_hasil=None):
         if T1 is not None:
             self._lbl_t1.config(text=self._format_matriks(T1), fg=th.COLOR_TRANSLASI)

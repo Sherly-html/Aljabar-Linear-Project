@@ -35,15 +35,17 @@ class CanvasRoket:
         self.anim         = None
         self.on_anim_done = None
 
+        # Batas viewport aktif — diisi oleh _reset_batas_awal() & rescale()
+        self._current_xlim = None
+        self._current_ylim = None
+
         self._setup_figure()
         self._setup_canvas()
         self._bind_mouse()
         self._gambar_roket_awal()
 
-    # ----------------------------------------------------------
-    #  SETUP
-    # ----------------------------------------------------------
 
+    #  SETUP
     def _setup_figure(self):
         plt.style.use('dark_background')
         self.fig, self.ax = plt.subplots(figsize=(6, 6))
@@ -53,12 +55,19 @@ class CanvasRoket:
         self._style_axes()
 
     def _reset_batas_awal(self):
-        self.ax.set_xlim(-5, 12)
-        self.ax.set_ylim(-3, 14)
+        # Hitung batas awal dari koordinat roket asli + margin
+        pts = self.points_awal
+        x_min, x_max = pts[:, 0].min(), pts[:, 0].max()
+        y_min, y_max = pts[:, 1].min(), pts[:, 1].max()
+        self._current_xlim, self._current_ylim = self._hitung_batas_seimbang(
+            x_min, x_max, y_min, y_max
+        )
+        self.ax.set_xlim(self._current_xlim)
+        self.ax.set_ylim(self._current_ylim)
 
     def _style_axes(self):
         ax = self.ax
-        # Gunakan 'box' bukan 'datalim' agar tidak konflik dengan set_xlim/ylim
+        #'box' agar tidak konflik dengan set_xlim/ylim
         ax.set_aspect('equal', adjustable='box')
         ax.grid(True, color=th.GRID_COLOR, linewidth=0.5, linestyle='-')
         ax.axhline(0, color=th.AXIS_COLOR, linewidth=1.2)
@@ -86,10 +95,8 @@ class CanvasRoket:
         self.toolbar.pack(side='bottom', fill='x')
         self.toolbar.update()
 
-    # ----------------------------------------------------------
-    #  MOUSE / TOUCHPAD BINDING
-    # ----------------------------------------------------------
 
+    #  MOUSE / TOUCHPAD BINDING
     def _bind_mouse(self):
         widget = self.canvas.get_tk_widget()
         # Scroll zoom — Windows & Linux
@@ -162,27 +169,60 @@ class CanvasRoket:
         ax.set_ylim(self._pan_ylim[0] + dy, self._pan_ylim[1] + dy)
         self.canvas.draw_idle()
 
-    # ----------------------------------------------------------
+
     #  RESCALE
-    # ----------------------------------------------------------
-
-    def rescale(self, points_hasil):
-        semua   = np.vstack([self.points_awal, points_hasil])
-        x_min   = semua[:, 0].min()
-        x_max   = semua[:, 0].max()
-        y_min   = semua[:, 1].min()
-        y_max   = semua[:, 1].max()
-
+    def _hitung_batas_seimbang(self, x_min, x_max, y_min, y_max, margin=0.22):
+        """
+        Hitung xlim & ylim yang seimbang agar set_aspect('equal') tidak
+        memotong objek. Rentang X dan Y disamakan ke nilai terbesar,
+        lalu dipusatkan agar objek selalu berada di tengah viewport.
+        """
         x_range = max(x_max - x_min, 8)
         y_range = max(y_max - y_min, 8)
 
-        self.ax.set_xlim(x_min - x_range * 0.22, x_max + x_range * 0.22)
-        self.ax.set_ylim(y_min - y_range * 0.22, y_max + y_range * 0.22)
+        # Ambil rentang terbesar agar kedua sumbu memiliki skala yang sama
+        rentang = max(x_range, y_range)
 
-    # ----------------------------------------------------------
+        # Pusatkan masing-masing sumbu
+        x_tengah = (x_min + x_max) / 2.0
+        y_tengah = (y_min + y_max) / 2.0
+
+        setengah = rentang * (1.0 + margin) / 2.0
+
+        xlim = (x_tengah - setengah, x_tengah + setengah)
+        ylim = (y_tengah - setengah, y_tengah + setengah)
+        return xlim, ylim
+
+    def _viewport_tracking(self, points):
+        """
+        Hitung viewport yang terfokus pada posisi roket saat ini (untuk tracking
+        selama animasi). Gunakan batas dari titik-titik roket yang sedang bergerak,
+        bukan gabungan awal+hasil.
+        """
+        x_min = points[:, 0].min()
+        x_max = points[:, 0].max()
+        y_min = points[:, 1].min()
+        y_max = points[:, 1].max()
+        return self._hitung_batas_seimbang(x_min, x_max, y_min, y_max, margin=0.30)
+
+    def rescale(self, points_hasil):
+        semua = np.vstack([self.points_awal, points_hasil])
+        x_min = semua[:, 0].min()
+        x_max = semua[:, 0].max()
+        y_min = semua[:, 1].min()
+        y_max = semua[:, 1].max()
+
+        xlim, ylim = self._hitung_batas_seimbang(x_min, x_max, y_min, y_max)
+
+        # Simpan ke instance agar _gambar_scene bisa restore setiap frame
+        self._current_xlim = xlim
+        self._current_ylim = ylim
+
+        self.ax.set_xlim(xlim)
+        self.ax.set_ylim(ylim)
+
+
     #  GAMBAR
-    # ----------------------------------------------------------
-
     def _hex_to_rgba(self, hex_color, alpha):
         hex_color = hex_color.lstrip('#')
         r, g, b   = tuple(int(hex_color[i:i+2], 16) / 255 for i in (0, 2, 4))
@@ -317,7 +357,6 @@ class CanvasRoket:
                      markersize=2.5, zorder=6)
 
     def _buat_polygon_roket(self, points, warna, alpha=1.0, linestyle='-'):
-        """Wrapper lama — dipertahankan agar tidak ada yang patah, tidak dipakai visual."""
         return Polygon(
             points,
             closed=True,
@@ -350,6 +389,16 @@ class CanvasRoket:
 
         self.ax.cla()
         self._style_axes()
+
+        if points_gerak is not None:
+            # Mode tracking: viewport fokus mengikuti roket yang sedang bergerak
+            xlim, ylim = self._viewport_tracking(points_gerak)
+            self.ax.set_xlim(xlim)
+            self.ax.set_ylim(ylim)
+        elif hasattr(self, '_current_xlim') and self._current_xlim is not None:
+            # Mode statis/hasil: restore batas penuh hasil rescale()
+            self.ax.set_xlim(self._current_xlim)
+            self.ax.set_ylim(self._current_ylim)
 
         if points_gerak is not None or tunjuk_hasil:
             # Ghost: outline roket awal saat ada transformasi
@@ -400,10 +449,8 @@ class CanvasRoket:
         self._reset_batas_awal()
         self._gambar_scene()
 
-    # ----------------------------------------------------------
-    #  ANIMASI
-    # ----------------------------------------------------------
 
+    #  ANIMASI
     def jalankan_animasi(self, points_hasil, callback_selesai=None):
         if self.ctrl.sedang_jalan:
             return
@@ -426,8 +473,8 @@ class CanvasRoket:
             interval=th.ANIM_INTERVAL_MS,
             blit=False,
             repeat=False,
-            save_count=th.ANIM_FRAMES + 1,  # fix warning cache
-            cache_frame_data=False           # fix warning cache
+            save_count=th.ANIM_FRAMES + 1,  
+            cache_frame_data=False           
         )
         self.canvas.draw()
 
@@ -439,17 +486,55 @@ class CanvasRoket:
 
     def _setelah_animasi(self):
         self._gambar_scene(tunjuk_hasil=True)
+        self._zoom_out_smooth()
         if self.on_anim_done:
             self.on_anim_done()
 
-    # ----------------------------------------------------------
-    #  RESET
-    # ----------------------------------------------------------
+    def _zoom_out_smooth(self, langkah=0, total_langkah=18):
+        """
+        Zoom out bertahap dari viewport posisi hasil ke _current_xlim/_current_ylim.
+        Dipanggil rekursif via after() agar tidak memblokir UI.
+        """
+        if self._current_xlim is None:
+            return
 
+        # Ambil viewport saat ini sebagai titik awal zoom out
+        if langkah == 0:
+            self._zoomout_dari_xlim = self.ax.get_xlim()
+            self._zoomout_dari_ylim = self.ax.get_ylim()
+
+        if langkah >= total_langkah:
+            # Pastikan posisi akhir tepat
+            self.ax.set_xlim(self._current_xlim)
+            self.ax.set_ylim(self._current_ylim)
+            self.canvas.draw_idle()
+            return
+
+        # Easing ease-out: mulai cepat, melambat di akhir
+        t_linear = (langkah + 1) / total_langkah
+        t = 1.0 - (1.0 - t_linear) ** 2
+
+        def lerp_lim(a, b):
+            return (a[0] + (b[0] - a[0]) * t,
+                    a[1] + (b[1] - a[1]) * t)
+
+        self.ax.set_xlim(lerp_lim(self._zoomout_dari_xlim, self._current_xlim))
+        self.ax.set_ylim(lerp_lim(self._zoomout_dari_ylim, self._current_ylim))
+        self.canvas.draw_idle()
+
+        self.parent.after(
+            22,
+            lambda: self._zoom_out_smooth(langkah + 1, total_langkah)
+        )
+
+
+    #  RESET
     def reset(self):
         if self.anim is not None:
             self.anim.event_source.stop()
             self.anim = None
         self.ctrl.reset()
         self.points_hasil = None
+        self._current_xlim = None
+        self._current_ylim = None
         self._gambar_roket_awal()

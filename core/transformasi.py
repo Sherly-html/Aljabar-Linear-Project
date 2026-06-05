@@ -1,10 +1,7 @@
 import numpy as np
 
 
-# ============================================================
 #  PEMBUAT MATRIKS TRANSFORMASI
-# ============================================================
-
 def matriks_translasi(tx, ty):
     return np.array([
         [1, 0, tx],
@@ -49,10 +46,8 @@ def matriks_refleksi(sumbu):
         raise ValueError(f"Sumbu refleksi tidak valid: {sumbu}")
 
 
-# ============================================================
-#  PENERAPAN TRANSFORMASI KE TITIK-TITIK
-# ============================================================
 
+#  PENERAPAN TRANSFORMASI KE TITIK-TITIK
 def terapkan(matriks, points):
     """
     Terapkan matriks transformasi 3x3 ke semua titik.
@@ -69,10 +64,8 @@ def terapkan(matriks, points):
     return hasil[:, :2]
 
 
-# ============================================================
-#  KOMPOSISI TRANSFORMASI
-# ============================================================
 
+#  KOMPOSISI TRANSFORMASI
 def matriks_komposisi(T1, T2, T3):
     """
     Urutan penerapan: T1 dulu, lalu T2, lalu T3.
@@ -81,10 +74,8 @@ def matriks_komposisi(T1, T2, T3):
     return T3 @ T2 @ T1
 
 
-# ============================================================
-#  FUNGSI TRANSFORMASI LENGKAP (return matriks + hasil titik)
-# ============================================================
 
+#  FUNGSI TRANSFORMASI LENGKAP (return matriks + hasil titik)
 def translasi(points, tx, ty):
     M = matriks_translasi(tx, ty)
     return M, terapkan(M, points)

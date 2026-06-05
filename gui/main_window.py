@@ -30,10 +30,8 @@ class MainWindow(tk.Tk):
         self._build_panel_info()
         self._build_statusbar()
 
-    # ----------------------------------------------------------
-    #  WINDOW
-    # ----------------------------------------------------------
 
+    #  WINDOW
     def _center_window(self, w, h):
         self.update_idletasks()
         sw = self.winfo_screenwidth()
@@ -42,10 +40,8 @@ class MainWindow(tk.Tk):
         y  = (sh - h) // 2
         self.geometry(f'{w}x{h}+{x}+{y}')
 
-    # ----------------------------------------------------------
-    #  LAYOUT
-    # ----------------------------------------------------------
 
+    #  LAYOUT
     def _build_layout(self):
         # Titlebar
         self._titlebar = tk.Frame(self, bg=th.BG_PANEL, height=44)
@@ -64,10 +60,8 @@ class MainWindow(tk.Tk):
         self._body = tk.Frame(self, bg=th.BG_DARK)
         self._body.pack(fill='both', expand=True)
 
-    # ----------------------------------------------------------
-    #  SIDEBAR
-    # ----------------------------------------------------------
 
+    #  SIDEBAR
     def _build_sidebar(self):
         self._sidebar = tk.Frame(
             self._body, bg=th.BG_PANEL, width=th.SIDEBAR_WIDTH
@@ -130,7 +124,6 @@ class MainWindow(tk.Tk):
         return btn
 
     # --- Parameter ---
-
     def _section_parameter(self):
         self._section_label('PARAMETER')
 
@@ -194,7 +187,6 @@ class MainWindow(tk.Tk):
         return e
 
     # --- Komposisi & Reset ---
-
     def _section_komposisi(self):
         self._section_label('KOMPOSISI & RESET')
 
@@ -224,7 +216,6 @@ class MainWindow(tk.Tk):
         self._btn_reset.pack(fill='x', padx=th.PADDING, pady=3)
 
     # --- Status ---
-
     def _section_status(self):
         self._section_label('STATUS')
 
@@ -241,10 +232,8 @@ class MainWindow(tk.Tk):
                  fg=th.COLOR_DILATASI, font=(th.FONT_FAMILY, 9, 'bold')
                  ).pack(side='right', padx=10)
 
-    # ----------------------------------------------------------
-    #  CANVAS & PANEL
-    # ----------------------------------------------------------
 
+    #  CANVAS & PANEL
     def _build_canvas(self):
         self._canvas_frame = tk.Frame(self._body, bg=th.BG_DARK)
         self._canvas_frame.pack(side='left', fill='both', expand=True)
@@ -255,10 +244,8 @@ class MainWindow(tk.Tk):
         self._panel_info = PanelInfo(self._body)
         self._panel_info.pack(side='left', fill='y')
 
-    # ----------------------------------------------------------
-    #  STATUS BAR
-    # ----------------------------------------------------------
 
+    #  STATUS BAR
     def _build_statusbar(self):
         tk.Frame(self, bg=th.BORDER, height=1).pack(fill='x')
         bar = tk.Frame(self, bg=th.BG_PANEL, height=28)
@@ -270,10 +257,8 @@ class MainWindow(tk.Tk):
             font=(th.FONT_FAMILY, 9), anchor='w'
         ).pack(side='left', padx=14, pady=4)
 
-    # ----------------------------------------------------------
-    #  VALIDASI INPUT
-    # ----------------------------------------------------------
 
+    #  VALIDASI INPUT
     def _ambil_tx_ty(self):
         try:
             tx = float(self._entry_tx.get().strip())
@@ -304,10 +289,8 @@ class MainWindow(tk.Tk):
         mapping = {'Sumbu-X': 'x', 'Sumbu-Y': 'y', 'Garis y = x': 'xy'}
         return mapping.get(self._refleksi_var.get(), 'x')
 
-    # ----------------------------------------------------------
-    #  KONTROL TOMBOL
-    # ----------------------------------------------------------
 
+    #  KONTROL TOMBOL
     def _disable_tombol(self):
         for btn in self._tombol_list:
             btn.config(state='disabled')
@@ -318,10 +301,8 @@ class MainWindow(tk.Tk):
             btn.config(state='normal')
         self._btn_reset.config(state='normal')
 
-    # ----------------------------------------------------------
-    #  AKSI TOMBOL
-    # ----------------------------------------------------------
 
+    #  AKSI TOMBOL
     def _jalankan(self, nama, points_hasil, T1=None, T2=None, T3=None, M=None):
         self._aktif_var.set(nama)
         self._status_var.set(f'Menjalankan {nama}...')
